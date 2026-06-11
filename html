@@ -1,0 +1,1934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Incident Room: Ransomware Response</title>
+  <style>
+    :root {
+      --bg: #081120;
+      --panel: #111d33;
+      --panel-2: #172641;
+      --panel-3: #203553;
+      --text: #eef5ff;
+      --muted: #aec0d7;
+      --accent: #64d2ff;
+      --accent-2: #9de8c5;
+      --warning: #ffd166;
+      --danger: #ff7b7b;
+      --good: #8ef3b3;
+      --shadow: rgba(0,0,0,.35);
+      --line: rgba(255,255,255,.12);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, Helvetica, sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(100, 210, 255, .18), transparent 32rem),
+        radial-gradient(circle at bottom right, rgba(157, 232, 197, .12), transparent 30rem),
+        var(--bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .app {
+      width: min(1080px, 100%);
+      min-height: 680px;
+      background: rgba(17, 29, 51, .92);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      box-shadow: 0 30px 90px var(--shadow);
+      overflow: hidden;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      align-items: center;
+      padding: 22px 28px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(8, 17, 32, .58);
+    }
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .brand h1 {
+      font-size: clamp(22px, 3vw, 34px);
+      margin: 0;
+      letter-spacing: -0.03em;
+    }
+    .brand p {
+      color: var(--muted);
+      margin: 0;
+      font-size: 14px;
+    }
+    .badge {
+      border: 1px solid var(--line);
+      color: var(--muted);
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      white-space: nowrap;
+      background: rgba(255,255,255,.04);
+    }
+    main {
+      padding: 32px;
+    }
+    .screen {
+      display: none;
+      animation: fade .25s ease;
+    }
+    .screen.active { display: block; }
+    @keyframes fade {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .hero {
+      max-width: 760px;
+      margin: 36px auto;
+      text-align: center;
+    }
+    .hero h2 {
+      font-size: clamp(34px, 6vw, 64px);
+      line-height: 1.02;
+      margin: 0 0 18px;
+      letter-spacing: -0.06em;
+    }
+    .hero p {
+      color: var(--muted);
+      font-size: 18px;
+      line-height: 1.65;
+      margin: 0 0 26px;
+    }
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 24px;
+    }
+    button {
+      appearance: none;
+      border: 0;
+      border-radius: 14px;
+      padding: 14px 18px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #06101d;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 10px 25px rgba(100,210,255,.18);
+      transition: transform .12s ease, filter .12s ease;
+    }
+    button:hover { transform: translateY(-1px); filter: brightness(1.05); }
+    button.secondary {
+      color: var(--text);
+      background: rgba(255,255,255,.08);
+      border: 1px solid var(--line);
+      box-shadow: none;
+    }
+    button:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 14px;
+    }
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: repeat(2, 1fr); }
+      header { flex-direction: column; align-items: flex-start; }
+    }
+    @media (max-width: 560px) {
+      body { padding: 0; }
+      .app { min-height: 100vh; border-radius: 0; }
+      main { padding: 20px; }
+      .grid { grid-template-columns: 1fr; }
+    }
+    .role-card {
+      text-align: left;
+      padding: 18px;
+      min-height: 174px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: rgba(255,255,255,.055);
+      color: var(--text);
+      box-shadow: none;
+    }
+    .role-card strong {
+      display: block;
+      font-size: 17px;
+      margin-bottom: 10px;
+    }
+    .role-card span {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .role-card.selected {
+      outline: 3px solid rgba(100,210,255,.6);
+      background: rgba(100,210,255,.12);
+    }
+    .sim-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 290px;
+      gap: 22px;
+      align-items: start;
+    }
+    @media (max-width: 850px) {
+      .sim-layout { grid-template-columns: 1fr; }
+    }
+    .card {
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.055);
+      border-radius: 20px;
+      padding: 24px;
+    }
+    .phase-kicker {
+      color: var(--accent-2);
+      font-weight: 700;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      font-size: 12px;
+      margin-bottom: 10px;
+    }
+    .card h2, .card h3 {
+      margin-top: 0;
+      letter-spacing: -0.025em;
+    }
+    .org-event {
+      color: var(--muted);
+      line-height: 1.55;
+      border-left: 3px solid var(--accent);
+      padding-left: 14px;
+      margin: 16px 0 22px;
+    }
+    .scenario {
+      font-size: 18px;
+      line-height: 1.55;
+      margin: 0 0 22px;
+    }
+    .prompt {
+      font-weight: 800;
+      font-size: 18px;
+      margin: 24px 0 12px;
+    }
+    .choices {
+      display: grid;
+      gap: 12px;
+    }
+    .choice {
+      width: 100%;
+      color: var(--text);
+      text-align: left;
+      background: rgba(255,255,255,.08);
+      border: 1px solid var(--line);
+      box-shadow: none;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      font-weight: 600;
+      line-height: 1.45;
+    }
+    .choice .letter {
+      color: var(--accent);
+      font-weight: 900;
+      min-width: 22px;
+    }
+    .choice.best-selected {
+      border-color: rgba(142,243,179,.8);
+      background: rgba(142,243,179,.12);
+    }
+    .choice.partial-selected {
+      border-color: rgba(255,209,102,.8);
+      background: rgba(255,209,102,.12);
+    }
+    .choice.risky-selected {
+      border-color: rgba(255,123,123,.8);
+      background: rgba(255,123,123,.12);
+    }
+    .side {
+      display: grid;
+      gap: 14px;
+      position: sticky;
+      top: 20px;
+    }
+    .progress-wrap {
+      display: grid;
+      gap: 8px;
+    }
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .progress-bar {
+      height: 10px;
+      background: rgba(255,255,255,.08);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      border-radius: 99px;
+      transition: width .25s ease;
+    }
+    .stat {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+    }
+    .stat:last-child { border-bottom: 0; }
+    .stat strong { color: var(--text); }
+    .feedback {
+      margin-top: 22px;
+      border-radius: 18px;
+      padding: 18px;
+      display: none;
+      border: 1px solid var(--line);
+    }
+    .feedback.show { display: block; }
+    .feedback.good {
+      background: rgba(142,243,179,.11);
+      border-color: rgba(142,243,179,.35);
+    }
+    .feedback.partial {
+      background: rgba(255,209,102,.11);
+      border-color: rgba(255,209,102,.35);
+    }
+    .feedback.risky {
+      background: rgba(255,123,123,.11);
+      border-color: rgba(255,123,123,.35);
+    }
+    .meanwhile {
+      margin-top: 18px;
+      background: rgba(100,210,255,.08);
+      border: 1px solid rgba(100,210,255,.25);
+      border-radius: 18px;
+      padding: 18px;
+      display: none;
+    }
+    .meanwhile.show { display: block; }
+    .meanwhile h3 {
+      margin: 0 0 8px;
+      color: var(--accent);
+    }
+    .meanwhile p, .feedback p {
+      color: var(--text);
+      line-height: 1.55;
+      margin: 0;
+    }
+    .results-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-top: 22px;
+    }
+    @media (max-width: 780px) {
+      .results-grid { grid-template-columns: 1fr; }
+    }
+    .score-big {
+      font-size: clamp(48px, 8vw, 92px);
+      font-weight: 900;
+      letter-spacing: -0.07em;
+      margin: 0;
+    }
+    ul {
+      margin: 12px 0 0 20px;
+      padding: 0;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .category-row {
+      margin: 12px 0;
+    }
+    .category-label {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 5px;
+    }
+    .category-meter {
+      height: 9px;
+      background: rgba(255,255,255,.08);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .category-meter span {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1>The Incident Room</h1>
+        <p>Ransomware Response Simulator</p>
+      </div>
+      <div class="badge" id="headerBadge">Optional activity • 5–7 minutes</div>
+    </header>
+    <main>
+      <section id="start" class="screen active">
+        <div class="hero">
+          <h2>A ransomware incident is unfolding.</h2>
+          <p>Systems are slowing down, shared files are acting strangely, and people across the organization are trying to figure out what to do next. Choose your role, make decisions during the incident, and see how your actions fit into the bigger response.</p>
+          <div class="button-row">
+            <button onclick="showScreen('how')">Enter the Incident Room</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="how" class="screen">
+        <div class="hero">
+          <h2>How it works</h2>
+          <p>You will move through five phases of a simulated ransomware incident. In each phase, you will read what is happening, make a decision based on your role, receive feedback, and learn what other teams are doing behind the scenes.</p>
+          <p>Your goal is not to fix the entire incident. Your goal is to make smart, role-appropriate decisions that reduce risk, support communication, and help the organization respond.</p>
+          <div class="button-row">
+            <button onclick="showRoleScreen()">Choose Your Role</button>
+            <button class="secondary" onclick="showScreen('start')">Back</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="roles" class="screen">
+        <div class="card">
+          <div class="phase-kicker">Step 1</div>
+          <h2>Choose the role closest to your responsibilities</h2>
+          <p class="org-event">There is no perfect answer. Pick the option that feels closest to your work, and you can replay another role later.</p>
+          <div class="grid" id="roleGrid"></div>
+          <div class="button-row">
+            <button id="startSimButton" onclick="startSimulation()" disabled>Start Simulation</button>
+            <button class="secondary" onclick="showScreen('how')">Back</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="simulation" class="screen">
+        <div class="sim-layout">
+          <div class="card">
+            <div class="phase-kicker" id="phaseKicker"></div>
+            <h2 id="phaseTitle"></h2>
+            <p class="org-event" id="orgEvent"></p>
+            <p class="scenario" id="scenarioText"></p>
+            <div class="prompt" id="promptText"></div>
+            <div class="choices" id="choices"></div>
+            <div id="feedback" class="feedback"></div>
+            <div id="meanwhile" class="meanwhile"></div>
+            <div class="button-row" id="continueRow" style="display:none;">
+              <button onclick="nextPhase()">Continue</button>
+            </div>
+          </div>
+          <aside class="side">
+            <div class="card progress-wrap">
+              <div class="progress-top"><span id="progressText"></span><span id="scoreText">Score: 0</span></div>
+              <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+            </div>
+            <div class="card">
+              <h3>Your Incident Dashboard</h3>
+              <div class="stat"><span>Role</span><strong id="roleLabel">-</strong></div>
+              <div class="stat"><span>Current phase</span><strong id="phaseLabel">-</strong></div>
+              <div class="stat"><span>Decisions made</span><strong id="decisionCount">0 / 5</strong></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="results" class="screen">
+        <div class="card">
+          <div class="phase-kicker">Debrief</div>
+          <h2 id="resultLabel"></h2>
+          <p id="resultBody" class="scenario"></p>
+          <p class="score-big" id="scoreBig"></p>
+          <div class="results-grid">
+            <div class="card">
+              <h3>Role-Specific Takeaways</h3>
+              <p id="roleDebriefBody"></p>
+              <ul id="takeaways"></ul>
+            </div>
+            <div class="card">
+              <h3>Impact Areas</h3>
+              <div id="categoryScores"></div>
+            </div>
+          </div>
+          <div class="card" style="margin-top:18px;">
+            <h3>The Bigger Picture</h3>
+            <p id="biggerPicture"></p>
+          </div>
+          <div class="button-row">
+            <button onclick="resetToRoles()">Replay as Another Role</button>
+            <button class="secondary" onclick="restart()">Restart</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const DATA = {
+  "id": "incident-room-ransomware-v1",
+  "title": "The Incident Room: Ransomware Response",
+  "subtitle": "Choose your role and navigate a simulated ransomware incident.",
+  "estimatedTime": "5–7 minutes",
+  "roles": [
+    {
+      "id": "general_employee",
+      "label": "General Employee",
+      "description": "I need to recognize issues, report concerns, and follow instructions."
+    },
+    {
+      "id": "manager",
+      "label": "Manager / Team Lead",
+      "description": "I help guide a team, escalate issues, and reduce confusion."
+    },
+    {
+      "id": "finance_operations",
+      "label": "Finance / Operations",
+      "description": "I handle payments, vendors, business processes, or critical workflows."
+    },
+    {
+      "id": "hr_people",
+      "label": "HR / People",
+      "description": "I support employees, payroll/benefits, employee data, or internal guidance."
+    },
+    {
+      "id": "customer_facing",
+      "label": "Customer-Facing / Sales / Marketing",
+      "description": "I communicate with customers, prospects, vendors, or the public."
+    }
+  ],
+  "phases": [
+    {
+      "id": "initial_report",
+      "phaseNumber": 1,
+      "label": "Initial Report",
+      "organizationEvent": "Employees begin reporting strange file names, inaccessible shared folders, slow systems, and a ransom note appearing on at least one device.",
+      "meanwhile": {
+        "title": "Meanwhile: IT/Security",
+        "body": "IT is reviewing early reports to determine whether this is a simple outage, an isolated device issue, or a possible ransomware event. Clear details about what happened, when it started, and which systems are affected help responders move faster."
+      }
+    },
+    {
+      "id": "investigation_update",
+      "phaseNumber": 2,
+      "label": "Investigation Update",
+      "organizationEvent": "Reports are coming in from multiple departments. The response team is trying to determine how the incident began and which systems may be affected.",
+      "meanwhile": {
+        "title": "Meanwhile: Incident Response",
+        "body": "Reports about suspicious emails, links, attachments, or unusual system behavior can help responders understand how the incident may have started. Even small details, such as sender names, timestamps, and affected systems, can help connect the timeline."
+      }
+    },
+    {
+      "id": "operational_impact",
+      "phaseNumber": 3,
+      "label": "Operational Impact",
+      "organizationEvent": "Work is disrupted. Teams are under pressure to meet deadlines, serve customers, process payments, and keep business moving.",
+      "meanwhile": {
+        "title": "Meanwhile: Operations and Leadership",
+        "body": "Business teams are identifying critical processes, customer impact, and safe temporary alternatives. Approved workarounds help keep operations moving without creating new security, privacy, or recovery risks."
+      }
+    },
+    {
+      "id": "communications_challenge",
+      "phaseNumber": 4,
+      "label": "Communications Challenge",
+      "organizationEvent": "Employees, customers, vendors, and possibly the public are asking questions. Rumors are spreading faster than confirmed facts.",
+      "meanwhile": {
+        "title": "Meanwhile: Legal, HR, and Communications",
+        "body": "The organization is working to confirm facts before sharing updates. Accurate communication matters because early assumptions can create confusion, harm trust, or conflict with legal, contractual, or regulatory responsibilities."
+      }
+    },
+    {
+      "id": "recovery_phase",
+      "phaseNumber": 5,
+      "label": "Recovery Phase",
+      "organizationEvent": "The organization begins restoring systems, validating backups, confirming what is safe to use, and reviewing lessons learned.",
+      "meanwhile": {
+        "title": "Meanwhile: Recovery Team",
+        "body": "Recovery includes restoring systems, validating data, checking for lingering risk, and updating processes. The goal is not only to resume work, but to reduce the chance of the same issue happening again."
+      }
+    }
+  ],
+  "questions": {
+    "general_employee": [
+      {
+        "phaseId": "initial_report",
+        "scenario": "You try to open a shared document, but the file name looks strange and it will not open. A coworker says they saw a message demanding payment to unlock files.",
+        "prompt": "What should you do first?",
+        "choices": [
+          {
+            "id": "a",
+            "text": "Keep clicking other files to see which ones still work.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "b",
+            "text": "Stop interacting with the files and report the issue through the approved process.",
+            "points": 2,
+            "type": "best",
+            "categoryImpact": {
+              "risk_control": 2,
+              "escalation": 2
+            }
+          },
+          {
+            "id": "c",
+            "text": "Restart your computer several times and hope it clears.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "d",
+            "text": "Copy the files to a personal drive before they disappear.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          }
+        ],
+        "feedback": {
+          "best": "Good choice. Stopping and reporting quickly helps the organization respond faster and may reduce additional spread or confusion.",
+          "risky": "That choice could make the situation worse. During a possible ransomware incident, avoid clicking, copying, moving, or troubleshooting suspicious files unless instructed."
+        }
+      },
+      {
+        "phaseId": "investigation_update",
+        "scenario": "You remember opening an invoice attachment from an unfamiliar sender on Friday. Nothing happened at the time, but now you wonder if it matters.",
+        "prompt": "What should you do?",
+        "choices": [
+          {
+            "id": "a",
+            "text": "Delete the email so no one knows you opened it.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "b",
+            "text": "Forward it to coworkers and ask if they received it too.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "c",
+            "text": "Report what happened and include details like sender, time received, and what you clicked.",
+            "points": 2,
+            "type": "best",
+            "categoryImpact": {
+              "escalation": 2,
+              "risk_control": 1
+            }
+          },
+          {
+            "id": "d",
+            "text": "Reply to the sender asking if the attachment was legitimate.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          }
+        ],
+        "feedback": {
+          "best": "Good choice. Reporting details quickly can help responders understand what happened and whether the message was part of the incident.",
+          "risky": "That choice could remove evidence, spread the suspicious message, or alert an attacker. It is better to report what happened through the approved process."
+        }
+      },
+      {
+        "phaseId": "operational_impact",
+        "scenario": "A coworker suggests using personal email to send files around until shared drives are fixed.",
+        "prompt": "What is the safest response?",
+        "choices": [
+          {
+            "id": "a",
+            "text": "Use personal email temporarily because the work is urgent.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "b",
+            "text": "Ask everyone to send files to whichever account still works.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "c",
+            "text": "Avoid personal email or unapproved tools and wait for official instructions or approved alternatives.",
+            "points": 2,
+            "type": "best",
+            "categoryImpact": {
+              "risk_control": 2,
+              "business_continuity": 1
+            }
+          },
+          {
+            "id": "d",
+            "text": "Post the issue publicly to ask if other companies are having the same problem.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          }
+        ],
+        "feedback": {
+          "best": "Good choice. Unapproved tools can expose sensitive information and make recovery harder. Approved workarounds protect both the business and the data.",
+          "risky": "That choice may create new risk during an already unstable situation. During an incident, unofficial workarounds can expose data or complicate the response."
+        }
+      },
+      {
+        "phaseId": "communications_challenge",
+        "scenario": "People in a team chat are sharing screenshots of the ransom note and guessing what happened.",
+        "prompt": "What should you do?",
+        "choices": [
+          {
+            "id": "a",
+            "text": "Share your own screenshot so everyone can compare.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "b",
+            "text": "Avoid spreading screenshots or speculation and follow official updates.",
+            "points": 2,
+            "type": "best",
+            "categoryImpact": {
+              "communication_clarity": 2,
+              "risk_control": 1
+            }
+          },
+          {
+            "id": "c",
+            "text": "Tell everyone what you personally think happened.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "d",
+            "text": "Post the screenshot in a larger company channel.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          }
+        ],
+        "feedback": {
+          "best": "Good choice. Avoiding speculation helps reduce confusion and prevents sensitive incident details from spreading unnecessarily.",
+          "risky": "That choice could spread unconfirmed information or expose details that should stay within the response process. During an incident, rely on official updates."
+        }
+      },
+      {
+        "phaseId": "recovery_phase",
+        "scenario": "You receive official instructions about when to use shared drives again and what to do if files still look unusual.",
+        "prompt": "What should you do?",
+        "choices": [
+          {
+            "id": "a",
+            "text": "Follow the instructions and report anything that still seems suspicious.",
+            "points": 2,
+            "type": "best",
+            "categoryImpact": {
+              "risk_control": 2,
+              "business_continuity": 1
+            }
+          },
+          {
+            "id": "b",
+            "text": "Ignore the instructions because your files seem fine.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "c",
+            "text": "Try to fix remaining file issues yourself.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "d",
+            "text": "Keep working in shared drives until someone stops you.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          }
+        ],
+        "feedback": {
+          "best": "Good choice. Recovery depends on employees following guidance and reporting anything unusual that remains.",
+          "risky": "That choice could reintroduce risk or interfere with recovery. Restored systems should be used according to official instructions."
+        }
+      }
+    ],
+    "manager": [
+      {
+        "phaseId": "initial_report",
+        "scenario": "Three employees message you that shared files are not opening. One sends you a screenshot of a ransom note.",
+        "prompt": "What is your first move as a manager?",
+        "choices": [
+          {
+            "id": "a",
+            "text": "Tell everyone to keep working while you investigate alone.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "b",
+            "text": "Tell employees to stop interacting with suspicious files, collect basic details, and escalate through the approved process.",
+            "points": 2,
+            "type": "best",
+            "categoryImpact": {
+              "escalation": 2,
+              "risk_control": 2
+            }
+          },
+          {
+            "id": "c",
+            "text": "Ask the employee to delete the screenshot and suspicious files immediately.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "d",
+            "text": "Tell the team to use personal accounts until systems are restored.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          }
+        ],
+        "feedback": {
+          "best": "Good choice. Managers help by reducing risky actions, gathering useful facts, and escalating quickly.",
+          "risky": "That choice could delay response, destroy useful information, or encourage unsafe workarounds. Managers should coordinate, not quietly investigate alone."
+        }
+      },
+      {
+        "phaseId": "investigation_update",
+        "scenario": "One employee tells you privately that they may have clicked a suspicious link but are embarrassed.",
+        "prompt": "How should you respond?",
+        "choices": [
+          {
+            "id": "a",
+            "text": "Reassure them that reporting is the right step, collect basic details, and escalate through the approved process.",
+            "points": 2,
+            "type": "best",
+            "categoryImpact": {
+              "escalation": 2,
+              "communication_clarity": 1
+            }
+          },
+          {
+            "id": "b",
+            "text": "Tell them not to mention it unless someone asks.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "c",
+            "text": "Ask them to delete the email immediately.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "d",
+            "text": "Forward the link to the rest of the team and ask if anyone else clicked it.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          }
+        ],
+        "feedback": {
+          "best": "Good choice. A no-blame response encourages fast reporting and helps responders get useful information.",
+          "risky": "That choice could hide important facts, remove evidence, or spread a suspicious link. Managers should help employees report safely."
+        }
+      },
+      {
+        "phaseId": "operational_impact",
+        "scenario": "Your team has a deadline, and employees ask permission to move customer files to a personal cloud folder so they can keep working.",
+        "prompt": "What should you do?",
+        "choices": [
+          {
+            "id": "a",
+            "text": "Approve it because the deadline matters.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "b",
+            "text": "Approve it only for employees you trust.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "c",
+            "text": "Deny the workaround and escalate the business impact so approved alternatives can be considered.",
+            "points": 2,
+            "type": "best",
+            "categoryImpact": {
+              "risk_control": 2,
+              "business_continuity": 2
+            }
+          },
+          {
+            "id": "d",
+            "text": "Tell them to rename the files before uploading them.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          }
+        ],
+        "feedback": {
+          "best": "Good choice. Escalating the business impact helps leadership prioritize safe alternatives without creating new data risks.",
+          "risky": "That choice may expose sensitive information or create more confusion during recovery. Managers should not approve unapproved storage or sharing methods."
+        }
+      },
+      {
+        "phaseId": "communications_challenge",
+        "scenario": "Your team asks whether customer data was stolen and whether they should warn clients.",
+        "prompt": "What should you say?",
+        "choices": [
+          {
+            "id": "a",
+            "text": "“I’m sure no data was stolen.”",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "b",
+            "text": "“It was definitely ransomware, but don’t tell anyone.”",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "c",
+            "text": "“Use official updates. I’ll share confirmed guidance as it becomes available.”",
+            "points": 2,
+            "type": "best",
+            "categoryImpact": {
+              "communication_clarity": 2
+            }
+          },
+          {
+            "id": "d",
+            "text": "“Everyone should contact customers directly.”",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          }
+        ],
+        "feedback": {
+          "best": "Good choice. Managers should communicate calmly, avoid speculation, and point teams to confirmed guidance.",
+          "risky": "That choice could create confusion or lead to unauthorized communication. During an incident, managers should not guess or make promises."
+        }
+      },
+      {
+        "phaseId": "recovery_phase",
+        "scenario": "Your team wants to resume work immediately, but some systems are still being validated.",
+        "prompt": "What should you do?",
+        "choices": [
+          {
+            "id": "a",
+            "text": "Reinforce official recovery instructions and route urgent needs through approved channels.",
+            "points": 2,
+            "type": "best",
+            "categoryImpact": {
+              "business_continuity": 2,
+              "risk_control": 1
+            }
+          },
+          {
+            "id": "b",
+            "text": "Let employees decide what seems safe.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "c",
+            "text": "Tell everyone to work from old local copies.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "d",
+            "text": "Ask the team to rebuild shared files in a personal cloud folder.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          }
+        ],
+        "feedback": {
+          "best": "Good choice. Managers help recovery by keeping teams aligned with official instructions and escalating urgent needs appropriately.",
+          "risky": "That choice could lead to unsafe shortcuts or unreliable work. Recovery should be coordinated, not improvised."
+        }
+      }
+    ],
+    "finance_operations": [
+      {
+        "phaseId": "initial_report",
+        "scenario": "The invoice folder is unavailable, and several files now have unfamiliar extensions. A payment deadline is approaching.",
+        "prompt": "What should you do?",
+        "choices": [
+          {
+            "id": "a",
+            "text": "Report the issue, pause affected file activity, and escalate the business impact through approved channels.",
+            "points": 2,
+            "type": "best",
+            "categoryImpact": {
+              "escalation": 2,
+              "business_continuity": 1,
+              "risk_control": 1
+            }
+          },
+          {
+            "id": "b",
+            "text": "Keep opening files until you find a working copy.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "c",
+            "text": "Move the folder to a personal drive so you can keep working.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "d",
+            "text": "Ask a coworker to email you whatever copies they have.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          }
+        ],
+        "feedback": {
+          "best": "Good choice. Reporting the issue and the business impact helps the organization respond safely while understanding operational urgency.",
+          "risky": "That choice may spread the problem, expose data, or create unreliable copies. Payment pressure should not override safe incident response."
+        }
+      },
+      {
+        "phaseId": "investigation_update",
+        "scenario": "You notice the same vendor name appears in a suspicious invoice email and in a real vendor folder that is now inaccessible.",
+        "prompt": "What should you do?",
+        "choices": [
+          {
+            "id": "a",
+            "text": "Report the suspicious message and provide relevant details without forwarding it broadly.",
+            "points": 2,
+            "type": "best",
+            "categoryImpact": {
+              "escalation": 2,
+              "risk_control": 1
+            }
+          },
+          {
+            "id": "b",
+            "text": "Forward the message to the entire finance team to ask if it looks fake.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "c",
+            "text": "Delete the email because the vendor folder is already unavailable.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "d",
+            "text": "Reply to the sender asking if they caused the issue.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          }
+        ],
+        "feedback": {
+          "best": "Good choice. Details from finance processes can help responders understand whether the attack targeted invoices, vendors, or payment workflows.",
+          "risky": "That choice could spread a malicious message, remove useful evidence, or communicate with an attacker. Report details through the approved process."
+        }
+      },
+      {
+        "phaseId": "operational_impact",
+        "scenario": "A vendor emails new payment instructions and says payment must go out today because “systems are down everywhere.”",
+        "prompt": "What should you do?",
+        "choices": [
+          {
+            "id": "a",
+            "text": "Process the change quickly to avoid late fees.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "b",
+            "text": "Verify the request through an approved out-of-band process before making any change.",
+            "points": 2,
+            "type": "best",
+            "categoryImpact": {
+              "risk_control": 2,
+              "business_continuity": 1
+            }
+          },
+          {
+            "id": "c",
+            "text": "Reply to the same email asking them to confirm.",
+            "points": 1,
+            "type": "partial",
+            "categoryImpact": {
+              "risk_control": 1
+            }
+          },
+          {
+            "id": "d",
+            "text": "Send a small test payment first.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          }
+        ],
+        "feedback": {
+          "best": "Good choice. Attackers may use incident confusion to push fraudulent payment changes. Out-of-band verification helps prevent payment fraud.",
+          "partial": "That is better than approving the change immediately, but replying to the same email may not verify anything if the account or message is fraudulent.",
+          "risky": "That choice could result in fraud. Urgency during an incident is exactly when payment verification controls matter most."
+        }
+      },
+      {
+        "phaseId": "communications_challenge",
+        "scenario": "A vendor asks whether your company had a ransomware attack and whether payments will be delayed.",
+        "prompt": "How should you respond?",
+        "choices": [
+          {
+            "id": "a",
+            "text": "Explain everything you have heard internally.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "b",
+            "text": "Say there is no issue, even though you do not know.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "c",
+            "text": "Use approved messaging or route the question to the appropriate contact.",
+            "points": 2,
+            "type": "best",
+            "categoryImpact": {
+              "communication_clarity": 2,
+              "business_continuity": 1
+            }
+          },
+          {
+            "id": "d",
+            "text": "Ignore the vendor until systems are fixed.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          }
+        ],
+        "feedback": {
+          "best": "Good choice. Vendor communications during an incident should be accurate, coordinated, and based on approved messaging.",
+          "risky": "That choice may spread unconfirmed information, create false reassurance, or damage trust. Route questions through the appropriate process."
+        }
+      },
+      {
+        "phaseId": "recovery_phase",
+        "scenario": "Payment processing is coming back online. Some vendor records may have been restored from backup.",
+        "prompt": "What should happen before normal processing resumes?",
+        "choices": [
+          {
+            "id": "a",
+            "text": "Validate records and continue using approved verification steps, especially for payment changes.",
+            "points": 2,
+            "type": "best",
+            "categoryImpact": {
+              "business_continuity": 2,
+              "risk_control": 1
+            }
+          },
+          {
+            "id": "b",
+            "text": "Process everything quickly to catch up.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "c",
+            "text": "Use the newest payment instructions received during the outage.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "d",
+            "text": "Skip verification for familiar vendors.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          }
+        ],
+        "feedback": {
+          "best": "Good choice. Recovery is a prime time for mistakes and fraud attempts, so validation and normal controls still matter.",
+          "risky": "That choice may create payment errors or fraud risk. Restored processes should be validated before normal activity resumes."
+        }
+      }
+    ],
+    "hr_people": [
+      {
+        "phaseId": "initial_report",
+        "scenario": "You cannot access a payroll-related folder, and one file appears renamed with unusual characters.",
+        "prompt": "What should HR do first?",
+        "choices": [
+          {
+            "id": "a",
+            "text": "Stop trying to access affected files and report the issue using approved channels.",
+            "points": 2,
+            "type": "best",
+            "categoryImpact": {
+              "risk_control": 2,
+              "escalation": 2
+            }
+          },
+          {
+            "id": "b",
+            "text": "Keep opening payroll files to see how many are affected.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "c",
+            "text": "Download the folder to a personal device for safekeeping.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "d",
+            "text": "Ask employees to resend their payroll information by email.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          }
+        ],
+        "feedback": {
+          "best": "Good choice. HR files can contain sensitive employee information, so unusual file behavior should be reported quickly and handled carefully.",
+          "risky": "That choice could expose sensitive information or make the incident harder to contain. HR should avoid further interaction with suspicious files."
+        }
+      },
+      {
+        "phaseId": "investigation_update",
+        "scenario": "Several employees received a benefits-related email asking them to download an attachment. One employee says they opened it.",
+        "prompt": "What should HR do?",
+        "choices": [
+          {
+            "id": "a",
+            "text": "Report the email and employee details through the approved process without forwarding the attachment broadly.",
+            "points": 2,
+            "type": "best",
+            "categoryImpact": {
+              "escalation": 2,
+              "risk_control": 1
+            }
+          },
+          {
+            "id": "b",
+            "text": "Send the attachment to all employees and ask who opened it.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "c",
+            "text": "Tell the employee to delete the message and move on.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "d",
+            "text": "Reply to the sender asking why they sent it.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          }
+        ],
+        "feedback": {
+          "best": "Good choice. HR-themed lures can target employee trust, so details about the email and who interacted with it may help the response.",
+          "risky": "That choice could spread the suspicious attachment, remove evidence, or contact an attacker. Report the details safely."
+        }
+      },
+      {
+        "phaseId": "operational_impact",
+        "scenario": "Employees are worried payroll may be affected. Someone suggests collecting direct deposit information again by email “just in case.”",
+        "prompt": "What should HR do?",
+        "choices": [
+          {
+            "id": "a",
+            "text": "Ask employees to email their direct deposit information right away.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "b",
+            "text": "Do not collect sensitive data through email. Coordinate with payroll and leadership using approved processes.",
+            "points": 2,
+            "type": "best",
+            "categoryImpact": {
+              "risk_control": 2,
+              "communication_clarity": 1
+            }
+          },
+          {
+            "id": "c",
+            "text": "Collect the information only from employees who are worried.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "d",
+            "text": "Create a shared spreadsheet so employees can update their information.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          }
+        ],
+        "feedback": {
+          "best": "Good choice. Incident pressure should not lead to unsafe collection of sensitive employee information.",
+          "risky": "That choice could expose payroll or banking information. HR should use approved systems and coordinated guidance."
+        }
+      },
+      {
+        "phaseId": "communications_challenge",
+        "scenario": "Employees are asking whether their personal data or payroll information was exposed.",
+        "prompt": "What should HR do?",
+        "choices": [
+          {
+            "id": "a",
+            "text": "Tell employees their data was definitely not affected.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "b",
+            "text": "Share your personal guess based on what you have heard.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "c",
+            "text": "Coordinate approved employee messaging and direct people to official updates.",
+            "points": 2,
+            "type": "best",
+            "categoryImpact": {
+              "communication_clarity": 2
+            }
+          },
+          {
+            "id": "d",
+            "text": "Tell employees to stop asking questions until the incident is over.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          }
+        ],
+        "feedback": {
+          "best": "Good choice. HR can reduce uncertainty by sharing approved guidance and avoiding unconfirmed claims.",
+          "risky": "That choice could create confusion or false reassurance. Employee communications should be accurate, calm, and coordinated."
+        }
+      },
+      {
+        "phaseId": "recovery_phase",
+        "scenario": "HR systems are being restored, and employees are asking when they can update payroll or benefits information.",
+        "prompt": "What should HR do?",
+        "choices": [
+          {
+            "id": "a",
+            "text": "Use approved recovery guidance and avoid collecting sensitive information through temporary unsafe methods.",
+            "points": 2,
+            "type": "best",
+            "categoryImpact": {
+              "risk_control": 2,
+              "business_continuity": 1
+            }
+          },
+          {
+            "id": "b",
+            "text": "Ask employees to send updates by personal email until systems are fully restored.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "c",
+            "text": "Let managers collect employee banking updates in a spreadsheet.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "d",
+            "text": "Tell employees to use whatever method is easiest.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          }
+        ],
+        "feedback": {
+          "best": "Good choice. Sensitive employee processes should resume through verified, approved channels.",
+          "risky": "That choice could expose employee information during recovery. Temporary convenience should not replace secure handling."
+        }
+      }
+    ],
+    "customer_facing": [
+      {
+        "phaseId": "initial_report",
+        "scenario": "A customer says the portal is not working. At the same time, your team’s shared sales files are unavailable.",
+        "prompt": "What should you do first?",
+        "choices": [
+          {
+            "id": "a",
+            "text": "Report the internal system issue and avoid speculating to the customer.",
+            "points": 2,
+            "type": "best",
+            "categoryImpact": {
+              "escalation": 2,
+              "communication_clarity": 1
+            }
+          },
+          {
+            "id": "b",
+            "text": "Tell the customer the company was definitely attacked.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "c",
+            "text": "Tell the customer there is no issue, even though you are not sure.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "d",
+            "text": "Download customer files locally before the system gets worse.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          }
+        ],
+        "feedback": {
+          "best": "Good choice. Customer-facing teams should report internal issues quickly and avoid making unconfirmed statements externally.",
+          "risky": "That choice could create confusion, expose data, or make an unapproved statement. Report the issue and use approved messaging."
+        }
+      },
+      {
+        "phaseId": "investigation_update",
+        "scenario": "A salesperson says they downloaded a file from a “customer” email shortly before shared folders became inaccessible.",
+        "prompt": "What should happen next?",
+        "choices": [
+          {
+            "id": "a",
+            "text": "Report the email and details through the approved process. Do not delete or forward it to others.",
+            "points": 2,
+            "type": "best",
+            "categoryImpact": {
+              "escalation": 2,
+              "risk_control": 1
+            }
+          },
+          {
+            "id": "b",
+            "text": "Forward the file to the sales team and ask if anyone recognizes it.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "c",
+            "text": "Delete the email so the salesperson does not get in trouble.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "d",
+            "text": "Reply to the sender asking if the file was safe.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          }
+        ],
+        "feedback": {
+          "best": "Good choice. Customer-facing teams are common targets for malicious files, and quick reporting can help identify the source.",
+          "risky": "That choice could spread a malicious file, remove useful evidence, or contact an attacker. Report details safely."
+        }
+      },
+      {
+        "phaseId": "operational_impact",
+        "scenario": "Sales wants to export a customer list from the CRM and save it locally before access is interrupted again.",
+        "prompt": "What should you do?",
+        "choices": [
+          {
+            "id": "a",
+            "text": "Export it quickly and store it locally.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "b",
+            "text": "Export only high-value customers.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "c",
+            "text": "Avoid unnecessary exports and follow approved instructions for customer data.",
+            "points": 2,
+            "type": "best",
+            "categoryImpact": {
+              "risk_control": 2,
+              "business_continuity": 1
+            }
+          },
+          {
+            "id": "d",
+            "text": "Share the list with the whole team so everyone has a copy.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          }
+        ],
+        "feedback": {
+          "best": "Good choice. Creating extra copies of customer information during an incident can increase risk.",
+          "risky": "That choice may expose customer information or create uncontrolled copies. During an incident, customer data should stay within approved systems and processes."
+        }
+      },
+      {
+        "phaseId": "communications_challenge",
+        "scenario": "A customer asks on social media whether the company has been hacked.",
+        "prompt": "What should happen?",
+        "choices": [
+          {
+            "id": "a",
+            "text": "Reply publicly from your personal account.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "b",
+            "text": "Confirm the incident publicly so people know you are transparent.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "c",
+            "text": "Escalate to the approved communications contact and avoid public speculation.",
+            "points": 2,
+            "type": "best",
+            "categoryImpact": {
+              "communication_clarity": 2
+            }
+          },
+          {
+            "id": "d",
+            "text": "Ask coworkers to reply with positive comments.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          }
+        ],
+        "feedback": {
+          "best": "Good choice. Social media responses during incidents should be handled through approved communication channels.",
+          "risky": "That choice could create confusion or make an unauthorized public statement. External communication should be coordinated and approved."
+        }
+      },
+      {
+        "phaseId": "recovery_phase",
+        "scenario": "Customer systems are partially restored, and customers want status updates.",
+        "prompt": "What should your team do?",
+        "choices": [
+          {
+            "id": "a",
+            "text": "Use approved messaging and report recurring customer issues through the proper channel.",
+            "points": 2,
+            "type": "best",
+            "categoryImpact": {
+              "communication_clarity": 2,
+              "business_continuity": 1
+            }
+          },
+          {
+            "id": "b",
+            "text": "Promise every customer that the issue is fully resolved.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "c",
+            "text": "Tell customers whatever you personally believe is happening.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          },
+          {
+            "id": "d",
+            "text": "Avoid responding to customers until everything is perfect.",
+            "points": 0,
+            "type": "risky",
+            "categoryImpact": {}
+          }
+        ],
+        "feedback": {
+          "best": "Good choice. Customer-facing teams support recovery by sharing accurate updates and routing recurring issues.",
+          "risky": "That choice may create confusion, false expectations, or missed recovery signals. Use approved messaging and route issues properly."
+        }
+      }
+    ]
+  },
+  "roleDebriefs": {
+    "general_employee": {
+      "title": "Your Role: General Employee",
+      "body": "You are often one of the first people who can spot signs of trouble. Reporting quickly, avoiding suspicious files, and following instructions can help reduce confusion and support faster response.",
+      "takeaways": [
+        "Stop interacting with suspicious files or systems.",
+        "Report what you saw and when you saw it.",
+        "Do not forward suspicious messages or screenshots.",
+        "Avoid personal email, personal storage, or unofficial tools.",
+        "Follow official recovery instructions."
+      ]
+    },
+    "manager": {
+      "title": "Your Role: Manager / Team Lead",
+      "body": "Managers help turn scattered reports into useful information. You help reduce panic, escalate concerns, prevent risky workarounds, and keep your team aligned with official guidance.",
+      "takeaways": [
+        "Collect basic facts without investigating alone.",
+        "Encourage fast, no-blame reporting.",
+        "Escalate business impact through approved channels.",
+        "Do not approve unsafe shortcuts.",
+        "Communicate calmly using confirmed guidance."
+      ]
+    },
+    "finance_operations": {
+      "title": "Your Role: Finance / Operations",
+      "body": "Finance and operations teams help keep critical work moving safely. Attackers may use incident confusion to push payment fraud, vendor changes, or unsafe process shortcuts.",
+      "takeaways": [
+        "Verify payment changes through approved channels.",
+        "Be alert for urgency-based vendor requests.",
+        "Avoid rebuilding processes with unapproved copies.",
+        "Escalate critical business impact.",
+        "Resume normal processing only after validation."
+      ]
+    },
+    "hr_people": {
+      "title": "Your Role: HR / People",
+      "body": "HR helps protect employee data and reduce confusion. During an incident, employees may have questions about payroll, benefits, personal information, and workplace expectations.",
+      "takeaways": [
+        "Do not collect sensitive employee information through unsafe channels.",
+        "Coordinate messaging before making promises.",
+        "Report concerns involving employee data.",
+        "Direct employees to official updates.",
+        "Help reduce rumors with approved guidance."
+      ]
+    },
+    "customer_facing": {
+      "title": "Your Role: Customer-Facing / Sales / Marketing",
+      "body": "Customer-facing teams help protect trust by using accurate, approved messaging. During an incident, unofficial statements can create confusion or damage credibility.",
+      "takeaways": [
+        "Do not speculate about what happened.",
+        "Route customer and public questions appropriately.",
+        "Use approved messaging only.",
+        "Avoid unnecessary customer data exports.",
+        "Report recurring customer issues through the proper channel."
+      ]
+    }
+  },
+  "results": [
+    {
+      "min": 0,
+      "max": 3,
+      "label": "Needs a Response Plan",
+      "body": "You may have missed some important response steps. During a ransomware incident, your best actions are to report quickly, avoid risky workarounds, and follow approved instructions."
+    },
+    {
+      "min": 4,
+      "max": 6,
+      "label": "Developing Responder",
+      "body": "You made some helpful choices, but a few decisions could create confusion or increase risk. Focus on reporting concerns, avoiding speculation, and using approved channels."
+    },
+    {
+      "min": 7,
+      "max": 8,
+      "label": "Coordinated Responder",
+      "body": "You made strong decisions that helped reduce risk, support escalation, and keep communication clear during the incident."
+    },
+    {
+      "min": 9,
+      "max": 10,
+      "label": "Incident-Ready Thinker",
+      "body": "You made excellent role-appropriate decisions throughout the scenario. You supported a coordinated response by reducing risk, escalating appropriately, and avoiding confusion."
+    }
+  ],
+  "biggerPictureDebrief": {
+    "title": "The Bigger Picture",
+    "body": "A ransomware response involves many moving parts. Employees report early signs. Managers gather facts and keep teams aligned. IT and security investigate and contain the issue. Leadership coordinates decisions. HR and communications manage updates. Finance, operations, and customer-facing teams help keep business moving safely. Your role may be one piece of the response, but every piece matters."
+  }
+};
+
+    const state = {
+      selectedRole: null,
+      currentPhaseIndex: 0,
+      score: 0,
+      categoryScores: {
+        risk_control: 0,
+        escalation: 0,
+        communication_clarity: 0,
+        business_continuity: 0
+      },
+      answers: [],
+      answeredThisPhase: false
+    };
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      window.scrollTo({top: 0, behavior: 'smooth'});
+    }
+
+    function showRoleScreen() {
+      renderRoles();
+      showScreen('roles');
+    }
+
+    function renderRoles() {
+      const grid = document.getElementById('roleGrid');
+      grid.innerHTML = '';
+      DATA.roles.forEach(role => {
+        const btn = document.createElement('button');
+        btn.className = 'role-card' + (state.selectedRole === role.id ? ' selected' : '');
+        btn.innerHTML = `<strong>${role.label}</strong><span>${role.description}</span>`;
+        btn.onclick = () => {
+          state.selectedRole = role.id;
+          document.getElementById('startSimButton').disabled = false;
+          renderRoles();
+        };
+        grid.appendChild(btn);
+      });
+    }
+
+    function startSimulation() {
+      state.currentPhaseIndex = 0;
+      state.score = 0;
+      state.categoryScores = {risk_control:0, escalation:0, communication_clarity:0, business_continuity:0};
+      state.answers = [];
+      renderPhase();
+      showScreen('simulation');
+    }
+
+    function getRole() {
+      return DATA.roles.find(r => r.id === state.selectedRole);
+    }
+
+    function getPhase() {
+      return DATA.phases[state.currentPhaseIndex];
+    }
+
+    function getQuestion() {
+      const phase = getPhase();
+      return DATA.questions[state.selectedRole].find(q => q.phaseId === phase.id);
+    }
+
+    function renderPhase() {
+      state.answeredThisPhase = false;
+      const role = getRole();
+      const phase = getPhase();
+      const q = getQuestion();
+
+      document.getElementById('roleLabel').textContent = role.label;
+      document.getElementById('phaseLabel').textContent = phase.label;
+      document.getElementById('decisionCount').textContent = `${state.answers.length} / 5`;
+      document.getElementById('phaseKicker').textContent = `Phase ${phase.phaseNumber} of ${DATA.phases.length}`;
+      document.getElementById('phaseTitle').textContent = phase.label;
+      document.getElementById('orgEvent').textContent = phase.organizationEvent;
+      document.getElementById('scenarioText').textContent = q.scenario;
+      document.getElementById('promptText').textContent = q.prompt;
+      document.getElementById('progressText').textContent = `${phase.phaseNumber} of ${DATA.phases.length}`;
+      document.getElementById('scoreText').textContent = `Score: ${state.score}`;
+      document.getElementById('progressFill').style.width = `${(state.currentPhaseIndex / DATA.phases.length) * 100}%`;
+
+      const choices = document.getElementById('choices');
+      choices.innerHTML = '';
+      q.choices.forEach(choice => {
+        const btn = document.createElement('button');
+        btn.className = 'choice';
+        btn.innerHTML = `<span class="letter">${choice.id.toUpperCase()}.</span><span>${choice.text}</span>`;
+        btn.onclick = () => selectChoice(choice, btn);
+        choices.appendChild(btn);
+      });
+
+      const feedback = document.getElementById('feedback');
+      feedback.className = 'feedback';
+      feedback.innerHTML = '';
+
+      const meanwhile = document.getElementById('meanwhile');
+      meanwhile.className = 'meanwhile';
+      meanwhile.innerHTML = '';
+
+      document.getElementById('continueRow').style.display = 'none';
+    }
+
+    function selectChoice(choice, btn) {
+      if (state.answeredThisPhase) return;
+      state.answeredThisPhase = true;
+
+      const q = getQuestion();
+      const phase = getPhase();
+
+      state.score += choice.points;
+      Object.entries(choice.categoryImpact || {}).forEach(([key, val]) => {
+        state.categoryScores[key] += val;
+      });
+
+      state.answers.push({
+        role: state.selectedRole,
+        phaseId: phase.id,
+        choiceId: choice.id,
+        points: choice.points,
+        type: choice.type
+      });
+
+      document.querySelectorAll('.choice').forEach(c => c.disabled = true);
+      btn.classList.add(choice.type + '-selected');
+
+      let title = choice.type === 'best' ? 'Good choice.' : choice.type === 'partial' ? 'Partially helpful.' : 'That choice creates risk.';
+      let feedbackText = q.feedback[choice.type] || q.feedback.risky;
+
+      const feedback = document.getElementById('feedback');
+      feedback.className = 'feedback show ' + (choice.type === 'best' ? 'good' : choice.type === 'partial' ? 'partial' : 'risky');
+      feedback.innerHTML = `<h3>${title}</h3><p>${feedbackText}</p>`;
+
+      const meanwhile = document.getElementById('meanwhile');
+      meanwhile.className = 'meanwhile show';
+      meanwhile.innerHTML = `<h3>${phase.meanwhile.title}</h3><p>${phase.meanwhile.body}</p>`;
+
+      document.getElementById('scoreText').textContent = `Score: ${state.score}`;
+      document.getElementById('decisionCount').textContent = `${state.answers.length} / 5`;
+      document.getElementById('continueRow').style.display = 'flex';
+    }
+
+    function nextPhase() {
+      if (state.currentPhaseIndex < DATA.phases.length - 1) {
+        state.currentPhaseIndex++;
+        renderPhase();
+      } else {
+        showResults();
+      }
+    }
+
+    function showResults() {
+      document.getElementById('progressFill').style.width = '100%';
+      const result = DATA.results.find(r => state.score >= r.min && state.score <= r.max);
+      const roleDebrief = DATA.roleDebriefs[state.selectedRole];
+
+      document.getElementById('resultLabel').textContent = `Your Result: ${result.label}`;
+      document.getElementById('resultBody').textContent = result.body;
+      document.getElementById('scoreBig').textContent = `${state.score} / 10`;
+      document.getElementById('roleDebriefBody').textContent = roleDebrief.body;
+      document.getElementById('biggerPicture').textContent = DATA.biggerPictureDebrief.body;
+
+      const takeaways = document.getElementById('takeaways');
+      takeaways.innerHTML = '';
+      roleDebrief.takeaways.forEach(t => {
+        const li = document.createElement('li');
+        li.textContent = t;
+        takeaways.appendChild(li);
+      });
+
+      renderCategoryScores();
+      showScreen('results');
+    }
+
+    function renderCategoryScores() {
+      const labels = {
+        risk_control: 'Risk Control',
+        escalation: 'Escalation',
+        communication_clarity: 'Communication Clarity',
+        business_continuity: 'Business Continuity'
+      };
+      const container = document.getElementById('categoryScores');
+      container.innerHTML = '';
+      const max = Math.max(1, ...Object.values(state.categoryScores));
+      Object.entries(labels).forEach(([key, label]) => {
+        const score = state.categoryScores[key] || 0;
+        const pct = Math.min(100, Math.round((score / Math.max(max, 4)) * 100));
+        const row = document.createElement('div');
+        row.className = 'category-row';
+        row.innerHTML = `
+          <div class="category-label"><span>${label}</span><strong>${score}</strong></div>
+          <div class="category-meter"><span style="width:${pct}%"></span></div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function resetToRoles() {
+      state.selectedRole = null;
+      document.getElementById('startSimButton').disabled = true;
+      showRoleScreen();
+    }
+
+    function restart() {
+      state.selectedRole = null;
+      state.currentPhaseIndex = 0;
+      state.score = 0;
+      state.categoryScores = {risk_control:0, escalation:0, communication_clarity:0, business_continuity:0};
+      state.answers = [];
+      showScreen('start');
+    }
+  </script>
+</body>
+</html>
